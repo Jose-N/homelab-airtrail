@@ -1,0 +1,51 @@
+services:
+  db:
+    container_name: airtrail_db
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_DATABASE_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - traefik
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE_NAME}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  airtrail:
+    container_name: airtrail
+    image: johly/airtrail:latest
+    restart: always
+    volumes:
+      # Required for file uploads (e.g., airline icons)
+      # The path to the right of the colon needs to match UPLOAD_LOCATION in your .env file
+      # AirTrail gives it to PUID:PGID (1000:1000 by default) on every start
+      - uploads:/app/uploads
+      # To keep uploads in a folder on the host instead, use a bind mount, such as:
+      # - ./data/uploads:/app/uploads
+    networks:
+      - traefik
+    labels:
+      - "traefik.docker.network=traefik"
+      - "traefik.enable=true"
+      - "traefik.http.routers.airtrail.rule=Host(`airtrail.internal.darkfleetlabs.com`)"
+      - "traefik.http.routers.airtrail.entrypoints=websecure"
+      - "traefik.http.routers.airtrail.tls=true"
+      - "traefik.http.routers.airtrail.tls.certresolver=cloudflare"
+      - "traefik.http.services.airtrail.loadbalancer.server.port=3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  traefik:
+    external: true
+
+volumes:
+  db_data:
+  uploads:
