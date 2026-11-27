@@ -11,6 +11,8 @@ services:
       - db_data:/var/lib/postgresql/data
     networks:
       - traefik
+    env_file:
+      - secrets.env
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE_NAME}']
       interval: 5s
@@ -30,6 +32,8 @@ services:
       # - ./data/uploads:/app/uploads
     networks:
       - traefik
+    env_file:
+      - secrets.env
     labels:
       - "traefik.docker.network=traefik"
       - "traefik.enable=true"
